@@ -6,13 +6,15 @@ import BufferUtils from "../buffer_utils.js";
 import Packet from "../packet.js";
 import RandomUtils from "../random_utils.js";
 
+const DEFAULT_RESPONSE_TIMEOUT_MILLIS = 10000;
+
 class Connection extends EventEmitter {
 
-    async onConnected() {
+    async onConnected(timeoutMillis = DEFAULT_RESPONSE_TIMEOUT_MILLIS) {
 
         // tell device what protocol version we support
         try {
-            await this.deviceQuery(Constants.SupportedCompanionProtocolVersion);
+            await this.deviceQuery(Constants.SupportedCompanionProtocolVersion, timeoutMillis);
         } catch(e) {
             // ignore
         }
@@ -790,21 +792,39 @@ class Connection extends EventEmitter {
     }
 
     getSelfInfo(timeoutMillis = null) {
-        return new Promise(async (resolve, reject) => {
+        return new Promise((resolve, reject) => {
+            let timeoutHandler = null;
+
+            const cleanup = () => {
+                if(timeoutHandler != null){
+                    clearTimeout(timeoutHandler);
+                    timeoutHandler = null;
+                }
+                this.off(Constants.ResponseCodes.SelfInfo, onSelfInfo);
+            };
+
+            // resolve promise when we receive self info
+            const onSelfInfo = (selfInfo) => {
+                cleanup();
+                resolve(selfInfo);
+            };
 
             // listen for response
-            this.once(Constants.ResponseCodes.SelfInfo, (selfInfo) => {
-                resolve(selfInfo);
-            });
+            this.on(Constants.ResponseCodes.SelfInfo, onSelfInfo);
 
             // timeout after provided milliseconds if device did not respond
             if(timeoutMillis != null){
-                setTimeout(reject, timeoutMillis);
+                timeoutHandler = setTimeout(() => {
+                    cleanup();
+                    reject("timeout");
+                }, timeoutMillis);
             }
 
             // request self info
-            await this.sendCommandAppStart();
-
+            this.sendCommandAppStart().catch((error) => {
+                cleanup();
+                reject(error);
+            });
         });
     }
 
@@ -1506,34 +1526,48 @@ class Connection extends EventEmitter {
         });
     }
 
-    deviceQuery(appTargetVer) {
-        return new Promise(async (resolve, reject) => {
-            try {
+    deviceQuery(appTargetVer, timeoutMillis = null) {
+        return new Promise((resolve, reject) => {
+            let timeoutHandler = null;
 
-                // resolve promise when we receive device info
-                const onDeviceInfo = (response) => {
-                    this.off(Constants.ResponseCodes.DeviceInfo, onDeviceInfo);
-                    this.off(Constants.ResponseCodes.Err, onErr);
-                    resolve(response);
+            const cleanup = () => {
+                if(timeoutHandler != null){
+                    clearTimeout(timeoutHandler);
+                    timeoutHandler = null;
                 }
+                this.off(Constants.ResponseCodes.DeviceInfo, onDeviceInfo);
+                this.off(Constants.ResponseCodes.Err, onErr);
+            };
 
-                // reject promise when we receive err
-                const onErr = () => {
-                    this.off(Constants.ResponseCodes.DeviceInfo, onDeviceInfo);
-                    this.off(Constants.ResponseCodes.Err, onErr);
-                    reject();
-                }
+            // resolve promise when we receive device info
+            const onDeviceInfo = (response) => {
+                cleanup();
+                resolve(response);
+            };
 
-                // listen for events
-                this.once(Constants.ResponseCodes.DeviceInfo, onDeviceInfo);
-                this.once(Constants.ResponseCodes.Err, onErr);
+            // reject promise when we receive err
+            const onErr = () => {
+                cleanup();
+                reject();
+            };
 
-                // query device
-                await this.sendCommandDeviceQuery(appTargetVer);
+            // listen for events
+            this.on(Constants.ResponseCodes.DeviceInfo, onDeviceInfo);
+            this.on(Constants.ResponseCodes.Err, onErr);
 
-            } catch(e) {
-                reject(e);
+            // reject when the device does not answer
+            if(timeoutMillis != null){
+                timeoutHandler = setTimeout(() => {
+                    cleanup();
+                    reject("timeout");
+                }, timeoutMillis);
             }
+
+            // query device
+            this.sendCommandDeviceQuery(appTargetVer).catch((error) => {
+                cleanup();
+                reject(error);
+            });
         });
     }
 
@@ -2036,34 +2070,48 @@ class Connection extends EventEmitter {
         return this.setFloodScope([]);
     }
 
-    getChannel(channelIdx) {
-        return new Promise(async (resolve, reject) => {
-            try {
+    getChannel(channelIdx, timeoutMillis = null) {
+        return new Promise((resolve, reject) => {
+            let timeoutHandler = null;
 
-                // resolve promise when we receive channel info response
-                const onChannelInfoResponse = (response) => {
-                    this.off(Constants.ResponseCodes.ChannelInfo, onChannelInfoResponse);
-                    this.off(Constants.ResponseCodes.Err, onErr);
-                    resolve(response);
+            const cleanup = () => {
+                if(timeoutHandler != null){
+                    clearTimeout(timeoutHandler);
+                    timeoutHandler = null;
                 }
+                this.off(Constants.ResponseCodes.ChannelInfo, onChannelInfoResponse);
+                this.off(Constants.ResponseCodes.Err, onErr);
+            };
 
-                // reject promise when we receive err
-                const onErr = () => {
-                    this.off(Constants.ResponseCodes.ChannelInfo, onChannelInfoResponse);
-                    this.off(Constants.ResponseCodes.Err, onErr);
-                    reject();
-                }
+            // resolve promise when we receive channel info response
+            const onChannelInfoResponse = (response) => {
+                cleanup();
+                resolve(response);
+            };
 
-                // listen for events
-                this.once(Constants.ResponseCodes.ChannelInfo, onChannelInfoResponse);
-                this.once(Constants.ResponseCodes.Err, onErr);
+            // reject promise when we receive err
+            const onErr = () => {
+                cleanup();
+                reject();
+            };
 
-                // get channel
-                await this.sendCommandGetChannel(channelIdx);
+            // listen for events
+            this.on(Constants.ResponseCodes.ChannelInfo, onChannelInfoResponse);
+            this.on(Constants.ResponseCodes.Err, onErr);
 
-            } catch(e) {
-                reject(e);
+            // reject when the device does not answer
+            if(timeoutMillis != null){
+                timeoutHandler = setTimeout(() => {
+                    cleanup();
+                    reject("timeout");
+                }, timeoutMillis);
             }
+
+            // get channel
+            this.sendCommandGetChannel(channelIdx).catch((error) => {
+                cleanup();
+                reject(error);
+            });
         });
     }
 
@@ -2102,17 +2150,17 @@ class Connection extends EventEmitter {
         return await this.setChannel(channelIdx, "", new Uint8Array(16));
     }
 
-    getChannels() {
+    getChannels(timeoutMillis = DEFAULT_RESPONSE_TIMEOUT_MILLIS) {
         return new Promise(async (resolve, reject) => {
 
-            // get channels until we get an error
+            // get channels until we get an error or a channel request times out
             var channelIdx = 0;
             const channels = [];
             while(true){
 
                 // try to get next channel
                 try {
-                    const channel = await this.getChannel(channelIdx);
+                    const channel = await this.getChannel(channelIdx, timeoutMillis);
                     channels.push(channel);
                 } catch(e){
                     break;
