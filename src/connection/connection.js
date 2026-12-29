@@ -1046,8 +1046,8 @@ class Connection extends EventEmitter {
                 }
 
                 // listen for events
-                this.once(Constants.ResponseCodes.Sent, onSent);
-                this.once(Constants.ResponseCodes.Err, onErr);
+                this.on(Constants.ResponseCodes.Sent, onSent);
+                this.on(Constants.ResponseCodes.Err, onErr);
 
                 // compose message
                 const txtType = type ?? Constants.TxtTypes.Plain;
@@ -1055,7 +1055,11 @@ class Connection extends EventEmitter {
                 const senderTimestamp = Math.floor(Date.now() / 1000);
 
                 // send message
-                await this.sendCommandSendTxtMsg(txtType, attempt, senderTimestamp, contactPublicKey, text);
+                await this.sendCommandSendTxtMsg(txtType, attempt, senderTimestamp, contactPublicKey, text).catch((e) => {
+                    this.off(Constants.ResponseCodes.Sent, onSent);
+                    this.off(Constants.ResponseCodes.Err, onErr);
+                    reject(e);
+                });
 
             } catch(e) {
                 reject(e);
@@ -1082,15 +1086,19 @@ class Connection extends EventEmitter {
                 }
 
                 // listen for events
-                this.once(Constants.ResponseCodes.Ok, onOk);
-                this.once(Constants.ResponseCodes.Err, onErr);
+                this.on(Constants.ResponseCodes.Ok, onOk);
+                this.on(Constants.ResponseCodes.Err, onErr);
 
                 // compose message
                 const txtType = Constants.TxtTypes.Plain;
                 const senderTimestamp = Math.floor(Date.now() / 1000);
 
                 // send message
-                await this.sendCommandSendChannelTxtMsg(txtType, channelIdx, senderTimestamp, text);
+                await this.sendCommandSendChannelTxtMsg(txtType, channelIdx, senderTimestamp, text).catch((e) => {
+                    this.off(Constants.ResponseCodes.Ok, onOk);
+                    this.off(Constants.ResponseCodes.Err, onErr);
+                    reject(e);
+                });
 
             } catch(e) {
                 reject(e);
