@@ -203,6 +203,10 @@ class CayenneLpp {
                     break;
                 }
                 case this.LPP_ENERGY: {
+                    // a record cut short must not lose the readings before it
+                    if(buffer.getRemainingBytesCount() < 4){
+                        return telemetry;
+                    }
                     const energy = buffer.readUInt32BE() / 1000;
                     // console.log(`[CayenneLpp] parsed LPP_ENERGY=${energy}`);
                     telemetry.push({
