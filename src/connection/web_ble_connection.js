@@ -97,6 +97,7 @@ class WebBleConnection extends Connection {
     }
 
     async sendToRadioFrame(frame) {
+        this.checkFrameSize(frame);
         this.emit("tx", frame);
         await this.write(frame);
     }

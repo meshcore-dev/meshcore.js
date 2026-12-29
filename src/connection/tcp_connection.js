@@ -126,6 +126,7 @@ class TCPConnection extends Connection {
     }
 
     async sendToRadioFrame(data) {
+        this.checkFrameSize(data);
         // write "app to radio" frame 0x3c "<"
         this.emit("tx", data);
         await this.writeFrame(0x3c, data);

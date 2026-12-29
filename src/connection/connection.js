@@ -34,6 +34,13 @@ class Connection extends EventEmitter {
         throw new Error("This method must be implemented by the subclass.");
     }
 
+    checkFrameSize(data) {
+        // the firmware drops a longer frame without an answer
+        if(data.length > Constants.MaxFrameSize){
+            throw new Error(`frame is ${data.length} bytes, the firmware takes up to ${Constants.MaxFrameSize}`);
+        }
+    }
+
     async sendCommandAppStart() {
         const data = new BufferWriter();
         data.writeByte(Constants.CommandCodes.AppStart);

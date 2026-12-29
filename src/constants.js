@@ -1,5 +1,7 @@
 class Constants {
 
+    static MaxFrameSize = 176; // MAX_FRAME_SIZE in the firmware
+
     static SupportedCompanionProtocolVersion = 3;
 
     static SerialFrameTypes = {
