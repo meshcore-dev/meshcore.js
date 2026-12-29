@@ -1408,7 +1408,7 @@ class Connection extends EventEmitter {
                 contact.outPath = outPath;
 
                 // update contact
-                return await this.addOrUpdateContact(contact.publicKey, contact.type, contact.flags, contact.outPathLen, contact.outPath, contact.advName, contact.lastAdvert, contact.advLat, contact.advLon);
+                resolve(await this.addOrUpdateContact(contact.publicKey, contact.type, contact.flags, contact.outPathLen, contact.outPath, contact.advName, contact.lastAdvert, contact.advLat, contact.advLon));
 
             } catch(e) {
                 reject(e);
@@ -2194,8 +2194,8 @@ class Connection extends EventEmitter {
 
                     // check if data to sign is too long
                     if(bufferReader.getRemainingBytesCount() > response.maxSignDataLen){
-                        this.off(Constants.ResponseCodes.ok, onOk);
-                        this.off(Constants.ResponseCodes.err, onErr);
+                        this.off(Constants.ResponseCodes.Ok, onOk);
+                        this.off(Constants.ResponseCodes.Err, onErr);
                         this.off(Constants.ResponseCodes.SignStart, onSignStart);
                         this.off(Constants.ResponseCodes.Signature, onSignature);
                         reject("data_too_long");
@@ -2209,8 +2209,8 @@ class Connection extends EventEmitter {
 
                 // resolve when we receive signature
                 const onSignature = (response) => {
-                    this.off(Constants.ResponseCodes.ok, onOk);
-                    this.off(Constants.ResponseCodes.err, onErr);
+                    this.off(Constants.ResponseCodes.Ok, onOk);
+                    this.off(Constants.ResponseCodes.Err, onErr);
                     this.off(Constants.ResponseCodes.SignStart, onSignStart);
                     this.off(Constants.ResponseCodes.Signature, onSignature);
                     resolve(response.signature);
@@ -2218,8 +2218,8 @@ class Connection extends EventEmitter {
 
                 // reject promise when we receive err
                 const onErr = (response) => {
-                    this.off(Constants.ResponseCodes.ok, onOk);
-                    this.off(Constants.ResponseCodes.err, onErr);
+                    this.off(Constants.ResponseCodes.Ok, onOk);
+                    this.off(Constants.ResponseCodes.Err, onErr);
                     this.off(Constants.ResponseCodes.SignStart, onSignStart);
                     this.off(Constants.ResponseCodes.Signature, onSignature);
                     reject(response);
