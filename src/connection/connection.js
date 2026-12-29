@@ -2173,17 +2173,30 @@ class Connection extends EventEmitter {
 
                 }
 
+                const removeListeners = () => {
+                    this.off(Constants.ResponseCodes.Ok, onOk);
+                    this.off(Constants.ResponseCodes.Err, onErr);
+                    this.off(Constants.ResponseCodes.SignStart, onSignStart);
+                    this.off(Constants.ResponseCodes.Signature, onSignature);
+                }
+
+                // a failed write ends the signing
+                const fail = (e) => {
+                    removeListeners();
+                    reject(e);
+                }
+
                 // listen for ok to send next chunk
                 const onOk = async (response) => {
 
                     // check if more chunks to send
                     if(bufferReader.getRemainingBytesCount() > 0){
-                        await sendNextChunk();
+                        await sendNextChunk().catch(fail);
                         return;
                     }
 
                     // no more chunks to send, tell device we are done
-                    await this.sendCommandSignFinish();
+                    await this.sendCommandSignFinish().catch(fail);
 
                 }
 
@@ -2194,34 +2207,25 @@ class Connection extends EventEmitter {
 
                     // check if data to sign is too long
                     if(bufferReader.getRemainingBytesCount() > response.maxSignDataLen){
-                        this.off(Constants.ResponseCodes.Ok, onOk);
-                        this.off(Constants.ResponseCodes.Err, onErr);
-                        this.off(Constants.ResponseCodes.SignStart, onSignStart);
-                        this.off(Constants.ResponseCodes.Signature, onSignature);
+                        removeListeners();
                         reject("data_too_long");
                         return;
                     }
 
                     // start first chunk of data
-                    await sendNextChunk();
+                    await sendNextChunk().catch(fail);
 
                 }
 
                 // resolve when we receive signature
                 const onSignature = (response) => {
-                    this.off(Constants.ResponseCodes.Ok, onOk);
-                    this.off(Constants.ResponseCodes.Err, onErr);
-                    this.off(Constants.ResponseCodes.SignStart, onSignStart);
-                    this.off(Constants.ResponseCodes.Signature, onSignature);
+                    removeListeners();
                     resolve(response.signature);
                 }
 
                 // reject promise when we receive err
                 const onErr = (response) => {
-                    this.off(Constants.ResponseCodes.Ok, onOk);
-                    this.off(Constants.ResponseCodes.Err, onErr);
-                    this.off(Constants.ResponseCodes.SignStart, onSignStart);
-                    this.off(Constants.ResponseCodes.Signature, onSignature);
+                    removeListeners();
                     reject(response);
                 }
 
@@ -2229,10 +2233,10 @@ class Connection extends EventEmitter {
                 this.on(Constants.ResponseCodes.Ok, onOk);
                 this.on(Constants.ResponseCodes.SignStart, onSignStart);
                 this.on(Constants.ResponseCodes.Signature, onSignature);
-                this.once(Constants.ResponseCodes.Err, onErr);
+                this.on(Constants.ResponseCodes.Err, onErr);
 
                 // request device to start signing data
-                await this.sendCommandSignStart();
+                await this.sendCommandSignStart().catch(fail);
 
             } catch(e) {
                 reject(e);
