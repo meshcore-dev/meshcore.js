@@ -2153,7 +2153,7 @@ class Connection extends EventEmitter {
     getChannels(timeoutMillis = DEFAULT_RESPONSE_TIMEOUT_MILLIS) {
         return new Promise(async (resolve, reject) => {
 
-            // get channels until we get an error or a channel request times out
+            // get channels until the device returns Err, which marks the end of the list
             var channelIdx = 0;
             const channels = [];
             while(true){
@@ -2163,6 +2163,12 @@ class Connection extends EventEmitter {
                     const channel = await this.getChannel(channelIdx, timeoutMillis);
                     channels.push(channel);
                 } catch(e){
+                    // getChannel rejects with no value on Err (no more channels).
+                    // Timeouts and send failures must reject instead of returning a partial list.
+                    if(e !== undefined){
+                        reject(e);
+                        return;
+                    }
                     break;
                 }
 

@@ -128,12 +128,73 @@ test("getChannel rejects with timeout and cleans up listeners", async () => {
     assert.equal(listenerCount(connection, Constants.ResponseCodes.Err), 0);
 });
 
-test("getChannels returns after the channel timeout and removes listeners", async () => {
-    const connection = new SilentConnection();
+class ChannelResponseConnection extends SilentConnection {
+    constructor(replies) {
+        super();
+        this.replies = replies;
+        this.requested = [];
+    }
 
-    const channels = await connection.getChannels(20);
+    async sendCommandGetChannel(channelIdx) {
+        this.requested.push(channelIdx);
+        const reply = this.replies[channelIdx];
+        if(reply === "timeout"){
+            return;
+        }
+        if(reply === "err"){
+            this.emit(Constants.ResponseCodes.Err, {});
+            return;
+        }
+        this.emit(Constants.ResponseCodes.ChannelInfo, reply);
+    }
+}
 
-    assert.deepEqual(channels, []);
+test("getChannels stops on Err after collecting the available channels", async () => {
+    const connection = new ChannelResponseConnection([
+        { name: "Public" },
+        { name: "Test" },
+        "err",
+    ]);
+
+    const channels = await connection.getChannels(1000);
+
+    assert.deepEqual(channels, [{ name: "Public" }, { name: "Test" }]);
+    assert.deepEqual(connection.requested, [0, 1, 2]);
+    assert.equal(listenerCount(connection, Constants.ResponseCodes.ChannelInfo), 0);
+    assert.equal(listenerCount(connection, Constants.ResponseCodes.Err), 0);
+});
+
+test("getChannels rejects on timeout instead of returning a partial list", async () => {
+    const connection = new ChannelResponseConnection([
+        { name: "Public" },
+        { name: "Test" },
+        "timeout",
+    ]);
+
+    await assert.rejects(connection.getChannels(20), (error) => error === "timeout");
+
+    assert.deepEqual(connection.requested, [0, 1, 2]);
+    assert.equal(listenerCount(connection, Constants.ResponseCodes.ChannelInfo), 0);
+    assert.equal(listenerCount(connection, Constants.ResponseCodes.Err), 0);
+});
+
+test("getChannels rejects on timeout on the first channel", async () => {
+    const connection = new ChannelResponseConnection(["timeout"]);
+
+    await assert.rejects(connection.getChannels(20), (error) => error === "timeout");
+
+    assert.deepEqual(connection.requested, [0]);
+    assert.equal(listenerCount(connection, Constants.ResponseCodes.ChannelInfo), 0);
+    assert.equal(listenerCount(connection, Constants.ResponseCodes.Err), 0);
+});
+
+test("getChannels rejects when sending a channel request fails", async () => {
+    const connection = new ChannelResponseConnection([]);
+    connection.sendCommandGetChannel = async () => {
+        throw new Error("send failed");
+    };
+
+    await assert.rejects(connection.getChannels(1000), /send failed/);
     assert.equal(listenerCount(connection, Constants.ResponseCodes.ChannelInfo), 0);
     assert.equal(listenerCount(connection, Constants.ResponseCodes.Err), 0);
 });
