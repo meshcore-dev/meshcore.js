@@ -65,9 +65,9 @@ class SerialConnection extends Connection {
                     continue;
                 }
 
-                // ensure frame length valid
+                // ensure frame length valid, otherwise skip byte and resync
                 const frameLength = frameHeader.readUInt16LE();
-                if(!frameLength){
+                if(!frameLength || frameLength > Constants.MaxFrameLength){
                     // unexpected byte, lets skip it and try again
                     this.readBuffer = this.readBuffer.slice(1);
                     continue;
