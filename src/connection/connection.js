@@ -2175,7 +2175,11 @@ class Connection extends EventEmitter {
 
                 let active = true;
                 let started = false;
-                const timeout = setTimeout(() => fail("timeout"), timeoutMillis);
+                let timeout;
+                const restartTimeout = () => {
+                    clearTimeout(timeout);
+                    timeout = setTimeout(() => fail("timeout"), timeoutMillis);
+                };
 
                 const removeListeners = () => {
                     active = false;
@@ -2195,6 +2199,7 @@ class Connection extends EventEmitter {
                 // listen for ok to send next chunk
                 const onOk = async (response) => {
                     if(!active || !started) return;
+                    restartTimeout();
 
                     // check if more chunks to send
                     if(bufferReader.getRemainingBytesCount() > 0){
@@ -2221,6 +2226,7 @@ class Connection extends EventEmitter {
                     }
 
                     started = true;
+                    restartTimeout();
                     // start first chunk of data
                     await sendNextChunk().catch(fail);
 
@@ -2246,6 +2252,7 @@ class Connection extends EventEmitter {
                 this.on(Constants.ResponseCodes.Err, onErr);
 
                 // request device to start signing data
+                restartTimeout();
                 await this.sendCommandSignStart().catch(fail);
 
             } catch(e) {
