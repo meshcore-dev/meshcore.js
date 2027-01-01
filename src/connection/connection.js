@@ -2151,7 +2151,7 @@ class Connection extends EventEmitter {
 
     }
 
-    async sign(data) {
+    async sign(data, timeoutMillis = 10000) {
         return new Promise(async (resolve, reject) => {
             try {
 
@@ -2173,7 +2173,13 @@ class Connection extends EventEmitter {
 
                 }
 
+                let active = true;
+                let started = false;
+                const timeout = setTimeout(() => fail("timeout"), timeoutMillis);
+
                 const removeListeners = () => {
+                    active = false;
+                    clearTimeout(timeout);
                     this.off(Constants.ResponseCodes.Ok, onOk);
                     this.off(Constants.ResponseCodes.Err, onErr);
                     this.off(Constants.ResponseCodes.SignStart, onSignStart);
@@ -2188,6 +2194,7 @@ class Connection extends EventEmitter {
 
                 // listen for ok to send next chunk
                 const onOk = async (response) => {
+                    if(!active || !started) return;
 
                     // check if more chunks to send
                     if(bufferReader.getRemainingBytesCount() > 0){
@@ -2202,6 +2209,7 @@ class Connection extends EventEmitter {
 
                 // listen for sign start
                 const onSignStart = async (response) => {
+                    if(!active || started) return;
 
                     this.off(Constants.ResponseCodes.SignStart, onSignStart);
 
@@ -2212,6 +2220,7 @@ class Connection extends EventEmitter {
                         return;
                     }
 
+                    started = true;
                     // start first chunk of data
                     await sendNextChunk().catch(fail);
 
@@ -2219,6 +2228,7 @@ class Connection extends EventEmitter {
 
                 // resolve when we receive signature
                 const onSignature = (response) => {
+                    if(!active || !started) return;
                     removeListeners();
                     resolve(response.signature);
                 }
