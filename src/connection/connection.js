@@ -2035,11 +2035,15 @@ class Connection extends EventEmitter {
                 }
 
                 // listen for events
-                this.once(Constants.ResponseCodes.Ok, onOk);
-                this.once(Constants.ResponseCodes.Err, onErr);
+                this.on(Constants.ResponseCodes.Ok, onOk);
+                this.on(Constants.ResponseCodes.Err, onErr);
 
                 // send channel data
-                await this.sendCommandSendChannelData(channelIdx, pathLen, path, dataType, payload);
+                await this.sendCommandSendChannelData(channelIdx, pathLen, path, dataType, payload).catch((e) => {
+                    this.off(Constants.ResponseCodes.Ok, onOk);
+                    this.off(Constants.ResponseCodes.Err, onErr);
+                    reject(e);
+                });
 
             } catch(e) {
                 reject(e);
