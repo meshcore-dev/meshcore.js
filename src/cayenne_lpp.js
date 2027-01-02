@@ -67,6 +67,10 @@ class CayenneLpp {
                     break;
                 }
                 case this.LPP_LUMINOSITY: {
+                    // a record cut short must not lose the readings before it
+                    if(buffer.getRemainingBytesCount() < 2){
+                        return telemetry;
+                    }
                     const lux = buffer.readUInt16BE();
                     // console.log(`[CayenneLpp] parsed LPP_LUMINOSITY=${lux}`);
                     telemetry.push({
