@@ -1403,12 +1403,13 @@ class Connection extends EventEmitter {
                     outPath[i] = path[i];
                 }
 
-                // update contact details with new path and path length
+                // update contact
+                await this.addOrUpdateContact(contact.publicKey, contact.type, contact.flags, path.length, outPath, contact.advName, contact.lastAdvert, contact.advLat, contact.advLon);
+
+                // update contact details with new path and path length, now that the device has taken them
                 contact.outPathLen = path.length;
                 contact.outPath = outPath;
-
-                // update contact
-                resolve(await this.addOrUpdateContact(contact.publicKey, contact.type, contact.flags, contact.outPathLen, contact.outPath, contact.advName, contact.lastAdvert, contact.advLat, contact.advLon));
+                resolve();
 
             } catch(e) {
                 reject(e);

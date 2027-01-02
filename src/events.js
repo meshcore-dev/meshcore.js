@@ -1,3 +1,6 @@
+// once() wrapper -> the callback that was passed in, so off() finds it too
+const onceCallbacks = new WeakMap();
+
 class EventEmitter {
 
     constructor() {
@@ -20,7 +23,7 @@ class EventEmitter {
 
         // remove callback from listeners for this event
         if(this.eventListenersMap.has(event)){
-            const callbacks = this.eventListenersMap.get(event).filter(cb => cb !== callback);
+            const callbacks = this.eventListenersMap.get(event).filter(cb => cb !== callback && (callback === undefined || onceCallbacks.get(cb) !== callback));
             this.eventListenersMap.set(event, callbacks);
         }
 
@@ -38,6 +41,8 @@ class EventEmitter {
             setTimeout(() => callback(...data), 0);
 
         };
+
+        onceCallbacks.set(internalCallback, callback);
 
         // listen to this event
         this.on(event, internalCallback);
