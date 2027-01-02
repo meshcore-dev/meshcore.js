@@ -877,7 +877,10 @@ class Connection extends EventEmitter {
                 this.once(Constants.ResponseCodes.Err, onErr);
 
                 // set advert name
-                await this.sendCommandSetAdvertName(name);
+                await this.sendCommandSetAdvertName(name).catch((e) => {
+                    reject(e);
+                    onErr(); // removes the listeners
+                });
 
             } catch(e) {
                 reject(e);
@@ -1273,7 +1276,10 @@ class Connection extends EventEmitter {
                 this.once(Constants.ResponseCodes.Err, onErr);
 
                 // import contact
-                await this.sendCommandImportContact(advertPacketBytes);
+                await this.sendCommandImportContact(advertPacketBytes).catch((e) => {
+                    reject(e);
+                    onErr(); // removes the listeners
+                });
 
             } catch(e) {
                 reject(e);
@@ -1304,7 +1310,10 @@ class Connection extends EventEmitter {
                 this.once(Constants.ResponseCodes.Err, onErr);
 
                 // export contact
-                await this.sendCommandExportContact(pubKey);
+                await this.sendCommandExportContact(pubKey).catch((e) => {
+                    reject(e);
+                    onErr(); // removes the listeners
+                });
 
             } catch(e) {
                 reject(e);
@@ -1335,7 +1344,10 @@ class Connection extends EventEmitter {
                 this.once(Constants.ResponseCodes.Err, onErr);
 
                 // share contact
-                await this.sendCommandShareContact(pubKey);
+                await this.sendCommandShareContact(pubKey).catch((e) => {
+                    reject(e);
+                    onErr(); // removes the listeners
+                });
 
             } catch(e) {
                 reject(e);
@@ -1366,7 +1378,10 @@ class Connection extends EventEmitter {
                 this.once(Constants.ResponseCodes.Err, onErr);
 
                 // remove contact
-                await this.sendCommandRemoveContact(pubKey);
+                await this.sendCommandRemoveContact(pubKey).catch((e) => {
+                    reject(e);
+                    onErr(); // removes the listeners
+                });
 
             } catch(e) {
                 reject(e);
@@ -1397,7 +1412,10 @@ class Connection extends EventEmitter {
                 this.once(Constants.ResponseCodes.Err, onErr);
 
                 // add or update contact
-                await this.sendCommandAddUpdateContact(publicKey, type, flags, outPathLen, outPath, advName, lastAdvert, advLat, advLon);
+                await this.sendCommandAddUpdateContact(publicKey, type, flags, outPathLen, outPath, advName, lastAdvert, advLat, advLon).catch((e) => {
+                    reject(e);
+                    onErr(); // removes the listeners
+                });
 
             } catch(e) {
                 reject(e);
@@ -1454,7 +1472,10 @@ class Connection extends EventEmitter {
                 this.once(Constants.ResponseCodes.Err, onErr);
 
                 // reset path
-                await this.sendCommandResetPath(pubKey);
+                await this.sendCommandResetPath(pubKey).catch((e) => {
+                    reject(e);
+                    onErr(); // removes the listeners
+                });
 
             } catch(e) {
                 reject(e);
@@ -1628,7 +1649,10 @@ class Connection extends EventEmitter {
                 this.once(Constants.ResponseCodes.Disabled, onDisabled);
 
                 // import private key
-                await this.sendCommandImportPrivateKey(privateKey);
+                await this.sendCommandImportPrivateKey(privateKey).catch((e) => {
+                    reject(e);
+                    onErr(); // removes the listeners
+                });
 
             } catch(e) {
                 reject(e);
@@ -1694,7 +1718,10 @@ class Connection extends EventEmitter {
                 this.once(Constants.PushCodes.LoginSuccess, onLoginSuccess);
 
                 // login
-                await this.sendCommandSendLogin(contactPublicKey, password);
+                await this.sendCommandSendLogin(contactPublicKey, password).catch((e) => {
+                    reject(e);
+                    onErr(); // removes the listeners
+                });
 
             } catch(e) {
                 reject(e);
@@ -1784,7 +1811,10 @@ class Connection extends EventEmitter {
                 this.once(Constants.PushCodes.StatusResponse, onStatusResponsePush);
 
                 // request status
-                await this.sendCommandSendStatusReq(contactPublicKey);
+                await this.sendCommandSendStatusReq(contactPublicKey).catch((e) => {
+                    reject(e);
+                    onErr(); // removes the listeners
+                });
 
             } catch(e) {
                 reject(e);
@@ -1851,7 +1881,10 @@ class Connection extends EventEmitter {
                 this.once(Constants.PushCodes.TelemetryResponse, onTelemetryResponsePush);
 
                 // request telemetry
-                await this.sendCommandSendTelemetryReq(contactPublicKey);
+                await this.sendCommandSendTelemetryReq(contactPublicKey).catch((e) => {
+                    reject(e);
+                    onErr(); // removes the listeners
+                });
 
             } catch(e) {
                 reject(e);
@@ -1920,7 +1953,10 @@ class Connection extends EventEmitter {
                 this.once(Constants.PushCodes.BinaryResponse, onBinaryResponsePush);
 
                 // send binary request
-                await this.sendCommandSendBinaryReq(contactPublicKey, requestCodeAndParams);
+                await this.sendCommandSendBinaryReq(contactPublicKey, requestCodeAndParams).catch((e) => {
+                    reject(e);
+                    onErr(); // removes the listeners
+                });
 
             } catch(e) {
                 reject(e);
@@ -1958,7 +1994,10 @@ class Connection extends EventEmitter {
                 this.once(Constants.ResponseCodes.Err, onErr);
 
                 // send set flood scope
-                await this.sendCommandSetFloodScope(transportKey);
+                await this.sendCommandSetFloodScope(transportKey).catch((e) => {
+                    reject(e);
+                    onErr(); // removes the listeners
+                });
 
             } catch(e) {
                 reject(e);
@@ -2109,7 +2148,10 @@ class Connection extends EventEmitter {
                 this.once(Constants.ResponseCodes.Err, onErr);
 
                 // set channel
-                await this.sendCommandSetChannel(channelIdx, name, secret);
+                await this.sendCommandSetChannel(channelIdx, name, secret).catch((e) => {
+                    reject(e);
+                    onErr(); // removes the listeners
+                });
 
             } catch(e) {
                 reject(e);
@@ -2317,7 +2359,10 @@ class Connection extends EventEmitter {
                 this.once(Constants.ResponseCodes.Err, onErr);
 
                 // trace path
-                await this.sendCommandSendTracePath(tag, 0, path);
+                await this.sendCommandSendTracePath(tag, 0, path).catch((e) => {
+                    reject(e);
+                    onErr(); // removes the listeners
+                });
 
             } catch(e) {
                 reject(e);
