@@ -67,7 +67,11 @@ class CayenneLpp {
                     break;
                 }
                 case this.LPP_LUMINOSITY: {
-                    const lux = buffer.readInt16BE();
+                    // a record cut short must not lose the readings before it
+                    if(buffer.getRemainingBytesCount() < 2){
+                        return telemetry;
+                    }
+                    const lux = buffer.readUInt16BE();
                     // console.log(`[CayenneLpp] parsed LPP_LUMINOSITY=${lux}`);
                     telemetry.push({
                         "channel": channel,
@@ -199,6 +203,20 @@ class CayenneLpp {
                         "channel": channel,
                         "type": type,
                         "value": distance,
+                    });
+                    break;
+                }
+                case this.LPP_ENERGY: {
+                    // a record cut short must not lose the readings before it
+                    if(buffer.getRemainingBytesCount() < 4){
+                        return telemetry;
+                    }
+                    const energy = buffer.readUInt32BE() / 1000;
+                    // console.log(`[CayenneLpp] parsed LPP_ENERGY=${energy}`);
+                    telemetry.push({
+                        "channel": channel,
+                        "type": type,
+                        "value": energy,
                     });
                     break;
                 }
